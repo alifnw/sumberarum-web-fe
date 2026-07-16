@@ -115,6 +115,7 @@ export type Institution = {
     position: string;
     division?: string | null;
     term?: string | null;
+    sort_order?: number;
     media?: Media | null;
   }>;
   programs?: Array<{

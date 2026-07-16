@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeroCarousel, type HeroCarouselSlide } from "@/components/hero-carousel";
+import { InstitutionOrganizationTree } from "@/components/institution-organization-tree";
 import { Icon } from "@/components/icon";
 import { OrganizationChart } from "@/components/organization-chart";
 import {
@@ -928,43 +929,50 @@ export async function InstitutionDetailView({ slug }: { slug: string }) {
         <div className="shell">
           <SectionHeading eyebrow="Pengurus" title="Struktur lembaga" />
           {institution.members?.length ? (
-            <div className="grid-3">
-              {institution.members.map((member) => (
-                <article className="card person-card" key={member.id ?? member.name}>
-                  <div className="person-avatar">
-                    {member.media?.url ? (
-                      <Image
-                        alt={
-                          member.media.alt_text ||
-                          `Potret ${member.name}, ${member.position}`
-                        }
-                        className="image-cover"
-                        fill
-                        sizes="78px"
-                        src={member.media.url}
-                      />
-                    ) : (
-                      <span
-                        aria-label={`Potret ${member.name} belum tersedia`}
-                        role="img"
-                      >
-                        {initials(member.name)}
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <p className="person-position">{member.position}</p>
-                    <h3 className="person-name">{member.name}</h3>
-                    {member.division ? (
-                      <p className="card-copy">{member.division}</p>
-                    ) : null}
-                    {member.term ? (
-                      <p className="field-help">Masa bakti: {member.term}</p>
-                    ) : null}
-                  </div>
-                </article>
-              ))}
-            </div>
+            institution.slug === "bpd" ? (
+              <InstitutionOrganizationTree
+                label={institution.name}
+                members={institution.members}
+              />
+            ) : (
+              <div className="grid-3">
+                {institution.members.map((member) => (
+                  <article className="card person-card" key={member.id ?? member.name}>
+                    <div className="person-avatar">
+                      {member.media?.url ? (
+                        <Image
+                          alt={
+                            member.media.alt_text ||
+                            `Potret ${member.name}, ${member.position}`
+                          }
+                          className="image-cover"
+                          fill
+                          sizes="78px"
+                          src={member.media.url}
+                        />
+                      ) : (
+                        <span
+                          aria-label={`Potret ${member.name} belum tersedia`}
+                          role="img"
+                        >
+                          {initials(member.name)}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <p className="person-position">{member.position}</p>
+                      <h3 className="person-name">{member.name}</h3>
+                      {member.division ? (
+                        <p className="card-copy">{member.division}</p>
+                      ) : null}
+                      {member.term ? (
+                        <p className="field-help">Masa bakti: {member.term}</p>
+                      ) : null}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )
           ) : (
             <EmptyState
               description="Daftar pengurus belum diterbitkan atau masa kepengurusannya sedang diverifikasi."
