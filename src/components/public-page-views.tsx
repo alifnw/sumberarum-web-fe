@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HeroCarousel, type HeroCarouselSlide } from "@/components/hero-carousel";
 import { Icon } from "@/components/icon";
 import { OrganizationChart } from "@/components/organization-chart";
 import {
@@ -29,8 +30,6 @@ import {
 import { publicApi } from "@/lib/api";
 import {
   apbdesPlan2026,
-  bpdMembers as fallbackBpdMembers,
-  fallbackOfficials,
   fallbackServices,
   villageProfile,
 } from "@/lib/content";
@@ -77,7 +76,7 @@ export async function HomeView() {
     publicApi.news({ per_page: 3 }),
     publicApi.umkms({ per_page: 3 }),
     publicApi.profile(),
-    publicApi.officials(fallbackOfficials),
+    publicApi.officials(),
     publicApi.budgetSummary(),
     publicApi.settings(),
   ]);
@@ -123,6 +122,32 @@ export async function HomeView() {
       ]),
       geography?.media,
     ) ?? fallbackVillagePhoto;
+  const officialsGroupMedia =
+    firstMedia(
+      mediaFromSettings(settings.data, [
+        "officials.group_photo",
+        "officials.group_media",
+        "officials.group_photo_url",
+      ]),
+    ) ?? fallbackOfficialsGroupPhoto;
+  const seenHeroUrls = new Set<string>();
+  const heroSlides = [
+    {
+      key: "village",
+      label: "Desa Sumberarum",
+      media: villageMedia,
+    },
+    {
+      key: "officials",
+      label: "Perangkat Desa Sumberarum",
+      media: officialsGroupMedia,
+    },
+  ].flatMap<HeroCarouselSlide>((slide) => {
+    const url = slide.media?.url;
+    if (!url || seenHeroUrls.has(url)) return [];
+    seenHeroUrls.add(url);
+    return [{ ...slide, media: { ...slide.media, url } }];
+  });
   const budgetDatasetType = budget.data?.fiscal_year.dataset_type ?? "plan";
   const budgetIsRealization = budgetDatasetType === "realization";
   const budgetUsesDocumentFallback = !budget.data;
@@ -154,10 +179,6 @@ export async function HomeView() {
             <h1 className="title-xl">
               Bersama membangun Sumberarum yang mandiri dan berkelanjutan.
             </h1>
-            <p className="lead" style={{ maxWidth: 680 }}>
-              Akses informasi desa, panduan layanan, transparansi, berita, dan
-              potensi masyarakat dalam satu ruang yang mudah dijangkau.
-            </p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/layanan">
                 Jelajahi layanan <Icon name="arrow" size={18} />
@@ -166,30 +187,12 @@ export async function HomeView() {
                 Kenali desa
               </Link>
             </div>
-            <span className="verification-pill">
-              Data penduduk menunggu verifikasi administrator
-            </span>
           </div>
-          <div className="hero-panel">
-            {villageMedia.url ? (
-              <MediaVisual
-                label="Dokumentasi Desa Sumberarum"
-                media={villageMedia}
-                priority
-              />
-            ) : null}
-            <div className="hero-panel-content">
-              <p className="eyebrow on-dark">Sumberarum, Wates</p>
-              <h2 className="title-md on-dark">
-                Dua dusun, satu semangat pelayanan.
-              </h2>
-              <p>
-                {villageMedia.url
-                  ? "Dokumentasi potensi Desa Sumberarum yang dapat diperbarui melalui media di panel administrasi."
-                  : "Media dokumentasi desa sedang dimuat dari layanan konten."}
-              </p>
-            </div>
-          </div>
+          {heroSlides.length ? (
+            <HeroCarousel slides={heroSlides} />
+          ) : (
+            <div aria-hidden="true" className="hero-carousel-empty" />
+          )}
         </div>
       </section>
 
@@ -210,8 +213,7 @@ export async function HomeView() {
             <h2 className="title-lg">Pelayanan dipimpin dengan arah yang jelas.</h2>
             <p className="lead">
               Kepala Desa memimpin penyelenggaraan pemerintahan bersama
-              perangkat desa sesuai struktur dan tugasnya. Bagian ini tidak
-              memuat kutipan pribadi yang belum pernah diterbitkan.
+              perangkat desa sesuai struktur dan tugasnya.
             </p>
             <Link className="button button-primary" href="/profil/aparatur">
               Lihat struktur organisasi <Icon name="arrow" size={18} />
@@ -300,7 +302,7 @@ export async function HomeView() {
               </p>
               <p className="card-copy">
                 {budgetUsesDocumentFallback
-                  ? "Nilai rencana belanja ini diturunkan dari dokumen sumber dan masih perlu ditinjau sebelum publikasi produksi."
+                  ? "Rencana belanja Desa Sumberarum tahun 2026."
                   : budgetIsRealization
                     ? "Nilai realisasi belanja hanya berasal dari dataset publik. Nilai yang kosong tetap ditampilkan sebagai belum tersedia."
                     : "Nilai rencana belanja, bukan realisasi. Rincian berasal dari dataset publik."}
@@ -317,7 +319,6 @@ export async function HomeView() {
         <div className="shell">
           <SectionHeading
             dark
-            description="Publikasi terbaru dari Pemerintah Desa Sumberarum akan tampil di sini setelah melalui proses editorial."
             eyebrow="Kabar Desa"
             title="Berita dan pengumuman"
           />
@@ -331,8 +332,7 @@ export async function HomeView() {
             <ApiUnavailableState resource="berita desa" />
           ) : (
             <EmptyState
-              adminHint="Kelola berita di CMS"
-              description="Belum ada artikel berstatus terbit. Konten draf tidak ditampilkan kepada publik."
+              description="Belum ada berita terbaru."
               icon="news"
               title="Belum ada berita terbaru"
             />
@@ -348,7 +348,6 @@ export async function HomeView() {
                 Jelajahi UMKM
               </Link>
             }
-            description="Profil usaha hanya ditampilkan setelah informasi pemilik dan izin publikasinya dikonfirmasi."
             eyebrow="Potensi Lokal"
             title="Ruang tumbuh pelaku usaha desa"
           />
@@ -362,8 +361,7 @@ export async function HomeView() {
             <ApiUnavailableState resource="katalog UMKM" />
           ) : (
             <EmptyState
-              adminHint="Kelola profil UMKM di CMS"
-              description="Katalog pemilik, kontak, dan produk UMKM belum tersedia dalam sumber yang dapat dipublikasikan."
+              description="Katalog UMKM belum tersedia."
               icon="store"
               title="Katalog UMKM sedang disiapkan"
             />
@@ -470,11 +468,7 @@ export async function ProfileView() {
             />
             <div className="notice" style={{ marginTop: "1rem" }}>
               <strong>Data kependudukan</strong>
-              <p style={{ margin: 0 }}>
-                Angka jumlah penduduk belum ditampilkan karena sumber dokumen
-                memuat total yang berbeda dan masih menunggu verifikasi
-                administrator desa.
-              </p>
+              <p style={{ margin: 0 }}>Data jumlah penduduk belum tersedia.</p>
             </div>
           </aside>
         </div>
@@ -520,23 +514,10 @@ export async function ProfileView() {
 }
 
 export async function OfficialsView() {
-  const [officials, bpd, settings] = await Promise.all([
-    publicApi.officials(fallbackOfficials),
-    publicApi.institution("bpd"),
+  const [officials, settings] = await Promise.all([
+    publicApi.officials(),
     publicApi.settings(),
   ]);
-  const flattenedOfficials = flattenOfficials(officials.data.data);
-  const publishedBpdMembers =
-    bpd.data?.members
-      ?.filter((member) => member.name && member.position)
-      .map((member) => ({
-        name: member.name,
-        position: member.position,
-      })) ?? [];
-  const bpdMemberNames = publishedBpdMembers.length
-    ? publishedBpdMembers
-    : fallbackBpdMembers;
-  const bpdTerm = bpd.data?.members?.find((member) => member.term)?.term ?? undefined;
   const groupMedia =
     firstMedia(
       mediaFromSettings(settings.data, [
@@ -554,14 +535,12 @@ export async function OfficialsView() {
         ]}
       />
       <PageHero
-        description="Struktur eksekutif Pemerintah Desa dan BPD ditampilkan sesuai fungsi kelembagaannya agar hubungan kerja mudah dipahami."
         eyebrow="Pemerintahan"
-        title="Struktur perangkat Desa Sumberarum"
+        title="Struktur Pemerintah Desa Sumberarum"
       />
       <section className="section-tight">
         <div className="shell">
           <SectionHeading
-            description="Foto bersama ini merupakan dokumentasi resmi yang dapat diganti melalui Media dan Aset Utama Situs di panel administrasi."
             eyebrow="Dokumentasi Aparatur"
             title="Perangkat Desa Sumberarum"
           />
@@ -575,25 +554,7 @@ export async function OfficialsView() {
       <section className="section">
         <div className="shell">
           <ApiNotice visible={officials.source === "fallback"} />
-          <OrganizationChart
-            bpdMembers={bpdMemberNames}
-            bpdTerm={bpdTerm}
-            officials={officials.data.data}
-          />
-        </div>
-      </section>
-      <section className="section section-muted">
-        <div className="shell">
-          <SectionHeading
-            description="Setiap potret dan data jabatan dikelola pada record aparatur masing-masing. Foto yang belum diterbitkan tetap menggunakan inisial."
-            eyebrow="Daftar Aparatur"
-            title="Pelaksana pemerintahan desa"
-          />
-          <div className="grid-3">
-            {flattenedOfficials.map((official) => (
-              <PersonCard key={`${official.position}-${official.name}`} person={official} />
-            ))}
-          </div>
+          <OrganizationChart officials={officials.data.data} />
         </div>
       </section>
     </PublicShell>
@@ -866,10 +827,9 @@ export async function InstitutionsView() {
             <ApiUnavailableState resource="data kelembagaan" />
           ) : (
             <EmptyState
-              adminHint="Kelola kelembagaan di CMS"
-              description="Struktur PKK masih memiliki perbedaan antar sumber, sedangkan masa kepengurusan LPMD dan Karang Taruna yang tersedia telah berakhir. Data tidak akan dipublikasikan sebelum diperbarui."
+              description="Data kelembagaan belum tersedia."
               icon="building"
-              title="Data kelembagaan sedang diverifikasi"
+              title="Data kelembagaan sedang disiapkan"
             />
           )}
         </div>
@@ -945,11 +905,13 @@ export async function InstitutionDetailView({ slug }: { slug: string }) {
               </>
             ) : null}
           </article>
-          <MediaVisual
-            blue
-            media={institution.media}
-            label="Identitas lembaga belum tersedia"
-          />
+          {institution.media?.url ? (
+            <MediaVisual
+              fit="contain"
+              media={institution.media}
+              label={`Logo ${institution.name}`}
+            />
+          ) : null}
         </div>
       </section>
       <section className="section section-muted">
@@ -1055,11 +1017,10 @@ export async function NewsView({
             <ApiUnavailableState resource="daftar berita" />
           ) : (
             <EmptyState
-              adminHint="Kelola berita di CMS"
               description={
                 search
                   ? "Tidak ada artikel terbit yang cocok dengan pencarian."
-                  : "Belum ada berita berstatus terbit. Konten draf tetap tersimpan di CMS."
+                  : "Belum ada berita."
               }
               icon="news"
               title={search ? "Berita tidak ditemukan" : "Belum ada berita"}
@@ -1200,8 +1161,7 @@ export async function UmkmView({
             <ApiUnavailableState resource="katalog UMKM" />
           ) : (
             <EmptyState
-              adminHint="Kelola profil UMKM di CMS"
-              description="Belum ada katalog usaha yang dapat dipublikasikan. Informasi pemilik, kontak, dan produk tidak akan dibuat dari asumsi."
+              description="Belum ada katalog usaha."
               icon="store"
               title="Katalog UMKM sedang disiapkan"
             />
@@ -1424,15 +1384,14 @@ export async function TransparencyView() {
             description={
               isRealization
                 ? "Nilai realisasi hanya ditampilkan dari dataset resmi. Angka yang belum diterbitkan tetap ditandai “Belum tersedia”."
-                : "Nilai berikut merupakan rencana anggaran. Pecahan rupiah dipertahankan sesuai sumber dan memerlukan kebijakan rekonsiliasi sebelum impor produksi."
+                : "Nilai berikut merupakan rencana anggaran, bukan realisasi."
             }
             eyebrow={fiscalLabel}
             title="Ikhtisar anggaran"
           />
           <ApiNotice visible={usesDocumentFallback}>
-            Ringkasan API belum tersedia. Nilai rencana di bawah diturunkan dari
-            dokumen Perubahan APBDes 2026, bukan realisasi, dan masih perlu
-            ditinjau sebelum publikasi produksi.
+            Data anggaran belum dapat diperbarui. Angka berikut merupakan
+            rencana Perubahan APBDes 2026, bukan realisasi.
           </ApiNotice>
           <div className="stats-strip" style={{ marginBottom: "2rem" }}>
             <StatCard
@@ -1492,8 +1451,7 @@ export async function TransparencyView() {
             <ApiUnavailableState resource="data proyek pembangunan" />
           ) : (
             <EmptyState
-              adminHint="Kelola proyek di CMS"
-              description="Matriks perencanaan yang tersedia tidak membuktikan suatu proyek telah didanai atau berjalan, sehingga tidak digunakan sebagai progres publik."
+              description="Belum ada progres proyek yang diterbitkan."
               icon="building"
               title="Progres proyek belum diterbitkan"
             />
@@ -1516,8 +1474,7 @@ export async function TransparencyView() {
             <ApiUnavailableState resource="dokumen publik" />
           ) : (
             <EmptyState
-              adminHint="Kelola dokumen di CMS"
-              description="Belum ada berkas yang lolos pemeriksaan publikasi. Dokumen sumber internal tidak disalin ke website."
+              description="Belum ada dokumen publik."
               icon="download"
               title="Dokumen publik sedang disiapkan"
             />

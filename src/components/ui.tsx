@@ -48,21 +48,23 @@ export function MediaVisual({
   small = false,
   blue = false,
   priority = false,
+  fit = "cover",
 }: {
   media?: { url?: string | null; alt_text?: string | null } | null;
   label?: string;
   small?: boolean;
   blue?: boolean;
   priority?: boolean;
+  fit?: "cover" | "contain";
 }) {
   if (media?.url) {
     return (
       <div
-        className={`media-placeholder${small ? " small" : ""}${blue ? " blue" : ""}`}
+        className={`media-placeholder${small ? " small" : ""}${blue ? " blue" : ""}${fit === "contain" ? " contain" : ""}`}
       >
         <Image
           alt={media.alt_text || label}
-          className="image-cover"
+          className={fit === "contain" ? "image-contain" : "image-cover"}
           fill
           priority={priority}
           sizes="(max-width: 800px) 100vw, 40vw"
@@ -210,12 +212,14 @@ export function InstitutionCard({
 }) {
   return (
     <article className="card news-card">
-      <MediaVisual
-        blue
-        media={institution.media}
-        small
-        label="Identitas lembaga belum tersedia"
-      />
+      {institution.media?.url ? (
+        <MediaVisual
+          fit="contain"
+          media={institution.media}
+          small
+          label={`Logo ${institution.name}`}
+        />
+      ) : null}
       <div className="card-body">
         {institution.acronym ? (
           <span className="category-pill">{institution.acronym}</span>
@@ -263,12 +267,10 @@ export function MarketplaceCard({ item }: { item: Umkm }) {
 export function EmptyState({
   title,
   description,
-  adminHint,
   icon = "info",
 }: {
   title: string;
   description: string;
-  adminHint?: string;
   icon?: IconName;
 }) {
   return (
@@ -278,7 +280,6 @@ export function EmptyState({
       </div>
       <h2 className="title-md">{title}</h2>
       <p>{description}</p>
-      {adminHint ? <p className="field-help">{adminHint}</p> : null}
     </div>
   );
 }
@@ -299,7 +300,7 @@ export function ApiUnavailableState({
 
 export function ApiNotice({
   visible,
-  children = "Data langsung belum tersedia. Tampilan ini menggunakan informasi yang diturunkan dari dokumen sumber dan masih perlu ditinjau sebelum publikasi produksi.",
+  children = "Sebagian informasi belum dapat diperbarui saat ini.",
 }: {
   visible: boolean;
   children?: ReactNode;
@@ -307,7 +308,7 @@ export function ApiNotice({
   if (!visible) return null;
   return (
     <div className="notice" role="status" style={{ marginBottom: "1.5rem" }}>
-      <strong>Mode pengembangan lokal</strong>
+      <strong>Informasi sementara</strong>
       <p style={{ margin: 0 }}>{children}</p>
     </div>
   );

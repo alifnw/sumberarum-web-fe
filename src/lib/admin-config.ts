@@ -131,7 +131,7 @@ const resources: AdminResource[] = [
     label: "Aset Utama Situs",
     singular: "Slot Aset",
     description:
-      "Logo, foto beranda, foto profil desa, dan foto bersama aparatur yang digunakan pada halaman publik.",
+      "Logo dan foto utama yang digunakan pada halaman publik.",
     icon: "image",
     group: "Desa",
     titleField: "title",
@@ -156,7 +156,7 @@ const resources: AdminResource[] = [
             value: "officials.group_photo",
           },
         ],
-        help: "Pilih salah satu dari empat lokasi aset yang didukung situs.",
+        help: "Pilih lokasi aset yang akan diperbarui.",
       },
       { name: "title", label: "Nama slot", required: true },
       {

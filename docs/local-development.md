@@ -113,10 +113,12 @@ NEXT_DIST_DIR=.next-verify npm run build
 
 ## Local behavior when the backend is unavailable
 
-The site preserves navigation and may show conservative, labelled fallback
-content for selected pages. Detail pages distinguish an API `404` from a
-connection failure. The admin interface cannot operate without Laravel and will
-show a backend/session error.
+In `next dev`, when `NEXT_PUBLIC_API_URL` points to localhost, selected service
+pages may show conservative, labelled fallback content. Named aparatur data is
+never bundled. Production builds render unavailable or empty states during an
+API outage. Detail pages distinguish an API `404` from a connection failure.
+The admin interface cannot operate without Laravel and will show a
+backend/session error.
 
 Do not use fallback rendering as evidence that database seeding or publication
 worked. Verify the user-facing record with the backend running.

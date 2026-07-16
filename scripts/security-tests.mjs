@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server.js";
 import {
   adminProxyTargetPath,
@@ -87,5 +88,25 @@ assert.deepEqual(adminCookieAttributes(false), {
   secure: false,
   path: "/",
 });
+
+const bundledContent = readFileSync(
+  new URL("../src/lib/content.ts", import.meta.url),
+  "utf8",
+);
+assert.doesNotMatch(
+  bundledContent,
+  /fallbackOfficials|parent_id\s*:|position\s*:/,
+  "Public fallback content must not bundle an aparatur roster.",
+);
+
+const publicApiSource = readFileSync(
+  new URL("../src/lib/api.ts", import.meta.url),
+  "utf8",
+);
+assert.match(
+  publicApiSource,
+  /process\.env\.NODE_ENV !== "production"/,
+  "Bundled content fallbacks must be disabled in production.",
+);
 
 console.log("Frontend security invariants passed.");

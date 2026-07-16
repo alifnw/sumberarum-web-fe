@@ -133,9 +133,10 @@ backend.
 
 ### Public route shows fallback notice
 
-The API request failed or a conservative fallback was selected. Check Laravel
-health, `NEXT_PUBLIC_API_URL`, CORS/networking, and the backend route. A fallback
-page is not proof that CMS data exists.
+The API request failed or a local-development service fallback was selected.
+Check Laravel health, `NEXT_PUBLIC_API_URL`, CORS/networking, and the backend
+route. Production builds and aparatur pages do not use named bundled fallbacks.
+A fallback page is not proof that CMS data exists.
 
 ### Officials hierarchy is wrong
 

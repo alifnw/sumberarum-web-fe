@@ -95,8 +95,9 @@ npm audit --audit-level=high
 The frontend does not publish confidential context documents, document scans,
 resident identifiers, unapproved portraits, unverified population totals,
 fabricated news/UMKM profiles, or invented service fees, durations, project
-progress, and budget realization. Document-derived local fallback content is
-marked as review-needed and is replaced by published API data when available.
+progress, and budget realization. The public repository does not bundle a
+named aparatur roster; those records come from the published API. Conservative
+service fallbacks are limited to local development against a local API.
 Search indexing remains disabled unless `NEXT_PUBLIC_ALLOW_INDEXING=true` is
 set deliberately after production content review.
 

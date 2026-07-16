@@ -1,4 +1,4 @@
-import type { Official, Service } from "@/lib/types";
+import type { Service } from "@/lib/types";
 
 export const villageProfile = {
   name: "Desa Sumberarum",
@@ -72,106 +72,6 @@ export const fallbackServices: Service[] = [
       "Kumpulan formulir kosong dengan catatan untuk selalu memverifikasi versi terbaru.",
     icon: "download",
   },
-];
-
-export const fallbackOfficials: Official[] = [
-  {
-    id: 1,
-    name: "Agus Widodo",
-    position: "Kepala Desa",
-    level: 0,
-    sort_order: 1,
-  },
-  {
-    id: 2,
-    parent_id: 1,
-    name: "Rantana Hergyanti",
-    position: "Sekretaris Desa",
-    level: 1,
-    sort_order: 2,
-  },
-  {
-    id: 3,
-    parent_id: 2,
-    name: "Reza Sopya Aprodita",
-    position: "Kaur Umum dan Tata Usaha",
-    level: 2,
-    sort_order: 3,
-  },
-  {
-    id: 4,
-    parent_id: 2,
-    name: "Iman Dumadi",
-    position: "Kaur Keuangan",
-    level: 2,
-    sort_order: 4,
-  },
-  {
-    id: 5,
-    parent_id: 2,
-    name: "Anton Nugroho",
-    position: "Kaur Perencanaan",
-    level: 2,
-    sort_order: 5,
-  },
-  {
-    id: 6,
-    parent_id: 1,
-    name: "Sugeng Hariyanto",
-    position: "Kasi Pemerintahan",
-    level: 1,
-    sort_order: 6,
-  },
-  {
-    id: 7,
-    parent_id: 1,
-    name: "Suyani",
-    position: "Kasi Kesejahteraan",
-    level: 1,
-    sort_order: 7,
-  },
-  {
-    id: 8,
-    parent_id: 1,
-    name: "Dwi Wijianto",
-    position: "Kasi Pelayanan",
-    level: 1,
-    sort_order: 8,
-  },
-  {
-    id: 9,
-    parent_id: 1,
-    name: "Suwarno",
-    position: "Kadus Sumberarum",
-    unit: "Pelaksana Kewilayahan",
-    level: 2,
-    sort_order: 9,
-  },
-  {
-    id: 10,
-    parent_id: 1,
-    name: "Suraji",
-    position: "Kadus Bulurejo",
-    unit: "Pelaksana Kewilayahan",
-    level: 2,
-    sort_order: 10,
-  },
-  {
-    id: 11,
-    parent_id: 2,
-    name: "Dias Afrul Nanda Dela",
-    position: "Staf Desa",
-    level: 2,
-    sort_order: 11,
-  },
-];
-
-export const bpdMembers = [
-  { name: "Joko Susilo", position: "Ketua" },
-  { name: "Jemangin", position: "Wakil Ketua" },
-  { name: "Aris Purwantiningsih", position: "Sekretaris" },
-  { name: "Mohadi Cahyono", position: "Anggota" },
-  { name: "Eko Aribowo", position: "Anggota" },
 ];
 
 export const apbdesPlan2026 = {

@@ -134,7 +134,7 @@ Inspect staged names/diffs for:
 - context/source/confidential documents;
 - unapproved images or identity documents;
 - generated `.next` output, logs, screenshots, or dumps;
-- personal data in fallback fixtures/tests/docs;
+- personal data or named personnel rosters in fallback fixtures/tests/docs;
 - accidental weakening of CSP, origin checks, path allowlists, indexing, or
   cookie flags.
 

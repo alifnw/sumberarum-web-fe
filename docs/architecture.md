@@ -37,9 +37,10 @@ Public detail pages call `notFound()` for a confirmed backend `404`. Network or
 backend failures can render an unavailable state or explicitly labelled
 fallback, depending on the page.
 
-Fallback content is for resilient local review, not a second publication
-database. It must remain conservative and is visibly marked when the API is not
-the source.
+Bundled fallback content is enabled only in a non-production build that points
+to localhost. It is for resilient local review, not a second publication
+database. Named aparatur records are never bundled; production API failures
+render unavailable or empty states instead of stale personnel data.
 
 ## Shared public shell
 

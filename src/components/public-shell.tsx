@@ -107,8 +107,7 @@ export function PublicFooter({
           <div>
             <Brand district={district} inverse logo={logo} name={name} />
             <p style={{ lineHeight: 1.8, maxWidth: 360, marginTop: "1.2rem" }}>
-              Portal resmi informasi, layanan publik, transparansi, dan potensi
-              Desa Sumberarum.
+              Pemerintah Desa Sumberarum, Kecamatan Wates, Kabupaten Blitar.
             </p>
           </div>
           <div>
@@ -272,14 +271,14 @@ export function PageHero({
 }: {
   eyebrow: string;
   title: string;
-  description: string;
+  description?: string;
 }) {
   return (
     <section className="page-hero">
       <div className="shell">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="title-lg">{title}</h1>
-        <p className="lead">{description}</p>
+        {description ? <p className="lead">{description}</p> : null}
       </div>
     </section>
   );

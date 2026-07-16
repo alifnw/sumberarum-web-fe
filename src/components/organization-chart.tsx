@@ -1,13 +1,23 @@
 import Image from "next/image";
-import { Icon } from "@/components/icon";
 import type { Official } from "@/lib/types";
 import { initials } from "@/lib/utils";
 
-type HierarchyOfficial = Omit<Official, "children"> & {
-  children: HierarchyOfficial[];
+type ChartOfficial = Omit<Official, "children">;
+
+type OfficialGroup = {
+  key: string;
+  label: string;
+  leader?: ChartOfficial;
+  members: ChartOfficial[];
 };
 
-function ordered<T extends Official>(officials: T[]) {
+function officialKey(official: ChartOfficial) {
+  return typeof official.id === "number"
+    ? `id:${official.id}`
+    : `${official.position}:${official.name}`.toLocaleLowerCase("id-ID");
+}
+
+function ordered(officials: ChartOfficial[]) {
   return officials
     .map((official, index) => ({ official, index }))
     .sort(
@@ -18,200 +28,281 @@ function ordered<T extends Official>(officials: T[]) {
     .map(({ official }) => official);
 }
 
-function normalizeNested(officials: Official[]): HierarchyOfficial[] {
-  return ordered(officials).map((official) => ({
-    ...official,
-    children: normalizeNested(official.children ?? []),
-  }));
+/**
+ * The public API can return either a nested tree or a flat collection. Flatten
+ * both shapes first so an old or malformed parent chain cannot turn the chart
+ * into a long, broken column.
+ */
+function flattenOfficials(officials: Official[]) {
+  const flattened = new Map<string, ChartOfficial>();
+
+  const visit = (official: Official, inheritedParentId?: number) => {
+    const { children, ...record } = official;
+    const normalized: ChartOfficial = {
+      ...record,
+      parent_id: record.parent_id ?? inheritedParentId ?? null,
+    };
+    const key = officialKey(normalized);
+    const existing = flattened.get(key);
+
+    flattened.set(key, existing ? { ...existing, ...normalized } : normalized);
+
+    children?.forEach((child) =>
+      visit(child, typeof official.id === "number" ? official.id : undefined),
+    );
+  };
+
+  officials.forEach((official) => visit(official));
+  return ordered(Array.from(flattened.values()));
 }
 
-function normalizeFlat(officials: Official[]): HierarchyOfficial[] {
-  const nodes = ordered(officials).map((official) => ({
-    ...official,
-    children: [] as HierarchyOfficial[],
-  }));
+function searchable(official: ChartOfficial) {
+  return `${official.position} ${official.unit ?? ""}`
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("id-ID");
+}
+
+function isVillageHead(official: ChartOfficial) {
+  const value = searchable(official);
+  return (
+    (value.includes("kepala desa") || value.includes("kades")) &&
+    !value.includes("sekretaris")
+  );
+}
+
+function isSecretary(official: ChartOfficial) {
+  const value = searchable(official);
+  return (
+    value.includes("sekretaris desa") ||
+    value.includes("sekdes") ||
+    value.includes("carik")
+  );
+}
+
+function isSecretariat(official: ChartOfficial) {
+  const value = searchable(official);
+  return (
+    isSecretary(official) ||
+    value.includes("sekretariat") ||
+    value.includes("kaur") ||
+    value.includes("kepala urusan") ||
+    value.includes("staf")
+  );
+}
+
+function isTechnical(official: ChartOfficial) {
+  const value = searchable(official);
+  return (
+    value.includes("pelaksana teknis") ||
+    value.includes("kasi") ||
+    value.includes("kepala seksi") ||
+    value.includes("seksi pemerintahan") ||
+    value.includes("seksi kesejahteraan") ||
+    value.includes("seksi pelayanan")
+  );
+}
+
+function isTerritorial(official: ChartOfficial) {
+  const value = searchable(official);
+  return (
+    value.includes("pelaksana kewilayahan") ||
+    value.includes("kamituwo") ||
+    value.includes("kadus") ||
+    value.includes("kepala dusun")
+  );
+}
+
+function buildGroups(officials: ChartOfficial[], villageHead?: ChartOfficial) {
+  const remaining = officials.filter(
+    (official) =>
+      !villageHead || officialKey(official) !== officialKey(villageHead),
+  );
   const byId = new Map(
-    nodes
+    officials
       .filter(
-        (official): official is HierarchyOfficial & { id: number } =>
+        (official): official is ChartOfficial & { id: number } =>
           typeof official.id === "number",
       )
       .map((official) => [official.id, official]),
   );
-  const roots: HierarchyOfficial[] = [];
-  const createsCycle = (
-    official: HierarchyOfficial,
-    parent: HierarchyOfficial,
-  ) => {
-    const seen = new Set<number>();
-    if (typeof official.id === "number") seen.add(official.id);
-    let current: HierarchyOfficial | undefined = parent;
+  const directBranchUnderHead = (official: ChartOfficial) => {
+    if (typeof villageHead?.id !== "number") return undefined;
 
-    while (current) {
-      if (typeof current.id !== "number") return false;
-      if (seen.has(current.id)) return true;
-      seen.add(current.id);
-      current =
-        typeof current.parent_id === "number"
-          ? byId.get(current.parent_id)
-          : undefined;
+    let current = official;
+    const visited = new Set<number>();
+
+    while (typeof current.parent_id === "number") {
+      if (current.parent_id === villageHead.id) return current;
+      if (visited.has(current.parent_id)) return undefined;
+      visited.add(current.parent_id);
+
+      const parent = byId.get(current.parent_id);
+      if (!parent) return undefined;
+      current = parent;
     }
-    return false;
+
+    return undefined;
   };
+  const consumed = new Set<string>();
+  const secretary =
+    remaining.find(
+      (official) =>
+        isSecretary(official) &&
+        typeof villageHead?.id === "number" &&
+        official.parent_id === villageHead.id,
+    ) ?? remaining.find(isSecretary);
+  const secretaryKey = secretary ? officialKey(secretary) : undefined;
+  if (secretaryKey) consumed.add(secretaryKey);
 
-  nodes.forEach((official) => {
-    const parent =
-      typeof official.parent_id === "number"
-        ? byId.get(official.parent_id)
-        : undefined;
-    if (parent && parent !== official && !createsCycle(official, parent)) {
-      parent.children.push(official);
-    } else {
-      roots.push(official);
-    }
-  });
+  const take = (
+    predicate: (
+      official: ChartOfficial,
+      branch?: ChartOfficial,
+    ) => boolean,
+  ) =>
+    ordered(
+      remaining.filter((official) => {
+        const key = officialKey(official);
+        if (consumed.has(key)) return false;
+        const branch = directBranchUnderHead(official);
+        if (!predicate(official, branch)) return false;
+        consumed.add(key);
+        return true;
+      }),
+    );
 
-  const sortChildren = (node: HierarchyOfficial): HierarchyOfficial => ({
-    ...node,
-    children: ordered(node.children).map(sortChildren),
-  });
-
-  return ordered(roots).map(sortChildren);
-}
-
-function normalizeHierarchy(officials: Official[]): HierarchyOfficial[] {
-  const apiReturnedTree = officials.some((official) =>
-    Array.isArray(official.children),
+  const secretariat = take((official, branch) =>
+    secretaryKey
+      ? branch
+        ? officialKey(branch) === secretaryKey
+        : isSecretariat(official)
+      : isSecretariat(official),
   );
-  return apiReturnedTree
-    ? normalizeNested(officials)
-    : normalizeFlat(officials);
+  const technical = take((official, branch) =>
+    branch ? isTechnical(branch) : isTechnical(official),
+  );
+  const territorial = take((official, branch) =>
+    branch ? isTerritorial(branch) : isTerritorial(official),
+  );
+  const supporting = take(() => true);
+
+  return [
+    {
+      key: "secretariat",
+      label: "Sekretariat Desa",
+      leader: secretary,
+      members: secretariat,
+    },
+    {
+      key: "technical",
+      label: "Pelaksana Teknis",
+      members: technical,
+    },
+    {
+      key: "territorial",
+      label: "Pelaksana Kewilayahan",
+      members: territorial,
+    },
+    ...(supporting.length
+      ? [
+          {
+            key: "supporting",
+            label: "Perangkat Pendukung",
+            members: supporting,
+          },
+        ]
+      : []),
+  ].filter((group) => group.leader || group.members.length) satisfies OfficialGroup[];
 }
 
-function OrgNode({
+function OfficialCard({
   person,
   primary = false,
 }: {
-  person: HierarchyOfficial;
+  person: ChartOfficial;
   primary?: boolean;
 }) {
   return (
-    <article className={`org-node${primary ? " primary" : ""}`}>
-      <div className="org-node-photo" aria-hidden="true">
+    <article className={`org-person${primary ? " org-person-primary" : ""}`}>
+      <div className="org-person-photo" aria-hidden="true">
         {person.media?.url ? (
           <Image
             alt=""
             className="image-cover"
             fill
-            sizes="64px"
+            sizes={primary ? "112px" : "76px"}
             src={person.media.url}
           />
         ) : (
           initials(person.name)
         )}
       </div>
-      <span>{person.position}</span>
-      <strong>{person.name}</strong>
-      {person.unit ? <small>{person.unit}</small> : null}
+      <div className="org-person-copy">
+        <p>{person.position}</p>
+        <h3>{person.name}</h3>
+        {person.unit ? <small>{person.unit}</small> : null}
+      </div>
     </article>
   );
 }
 
-function HierarchyBranch({
-  person,
-  depth,
-}: {
-  person: HierarchyOfficial;
-  depth: number;
-}) {
-  const key = person.id ?? `${person.position}-${person.name}`;
-
+function OrganizationGroup({ group }: { group: OfficialGroup }) {
   return (
-    <li className="org-hierarchy-branch">
-      <OrgNode person={person} primary={depth === 0} />
-      {person.children.length ? (
-        <ul className="org-hierarchy-children">
-          {person.children.map((child, index) => (
-            <HierarchyBranch
-              depth={depth + 1}
-              key={`${key}-${child.id ?? `${child.position}-${child.name}`}-${index}`}
-              person={child}
-            />
-          ))}
-        </ul>
+    <section className={`org-group org-group-${group.key}`}>
+      <header className="org-group-heading">
+        <span aria-hidden="true" />
+        <h2>{group.label}</h2>
+      </header>
+      {group.leader ? (
+        <div className="org-group-leader">
+          <OfficialCard person={group.leader} />
+        </div>
       ) : null}
-    </li>
+      {group.members.length ? (
+        <div
+          className={`org-group-members${group.leader ? " has-leader" : ""}`}
+        >
+          {group.members.map((person) => (
+            <OfficialCard key={officialKey(person)} person={person} />
+          ))}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
-export function OrganizationChart({
-  officials,
-  bpdMembers,
-  bpdTerm,
-}: {
-  officials: Official[];
-  bpdMembers: Array<{ name: string; position: string }>;
-  bpdTerm?: string;
-}) {
-  const hierarchy = normalizeHierarchy(officials);
+export function OrganizationChart({ officials }: { officials: Official[] }) {
+  const normalized = flattenOfficials(officials);
+  const villageHead =
+    normalized.find(isVillageHead) ??
+    normalized.find((official) => official.level === 0) ??
+    normalized[0];
+  const groups = buildGroups(normalized, villageHead);
+
+  if (!villageHead) {
+    return (
+      <div className="notice">
+        <strong>Struktur aparatur belum tersedia.</strong>
+      </div>
+    );
+  }
 
   return (
-    <div className="org-layout">
-      <section
-        aria-label="Struktur organisasi Pemerintah Desa Sumberarum"
-        className="org-hierarchy"
-      >
-        {hierarchy.length ? (
-          <ul className="org-hierarchy-roots">
-            {hierarchy.map((official, index) => (
-              <HierarchyBranch
-                depth={0}
-                key={
-                  official.id ??
-                  `${official.position}-${official.name}-${index}`
-                }
-                person={official}
-              />
-            ))}
-          </ul>
-        ) : (
-          <div className="notice">
-            <strong>Struktur aparatur belum tersedia</strong>
-            <p>Tambahkan hubungan atasan dan urutan aparatur melalui CMS.</p>
-          </div>
-        )}
-      </section>
-
-      <aside className="bpd-panel">
-        <div
-          className="icon-box"
-          style={{ color: "var(--blue)", background: "#e2eafa" }}
-        >
-          <Icon name="shield" />
-        </div>
-        <p className="eyebrow" style={{ color: "var(--blue)" }}>
-          Mitra Pengawasan
-        </p>
-        <h2 className="title-md">Badan Permusyawaratan Desa</h2>
-        <p className="card-copy" style={{ margin: "0.8rem 0 1rem" }}>
-          BPD merupakan badan representasi dan pengawasan yang berdiri sejajar
-          sebagai mitra Pemerintah Desa, bukan bawahan Kepala Desa. Masa
-          keanggotaan {bpdTerm || "tercatat diperpanjang sampai 2027"}.
-        </p>
-        <ul className="plain-list">
-          {bpdMembers.map((member) => (
-            <li
-              key={member.name}
-              style={{ display: "flex", gap: ".6rem", alignItems: "center" }}
-            >
-              <Icon name="check" size={17} />
-              <span>
-                <strong>{member.position}</strong> — {member.name}
-              </span>
-            </li>
+    <section
+      aria-label="Struktur organisasi Pemerintah Desa Sumberarum"
+      className="org-chart"
+    >
+      <div className="org-root">
+        <OfficialCard person={villageHead} primary />
+      </div>
+      {groups.length ? (
+        <div className="org-branches">
+          {groups.map((group) => (
+            <OrganizationGroup group={group} key={group.key} />
           ))}
-        </ul>
-      </aside>
-    </div>
+        </div>
+      ) : null}
+    </section>
   );
 }
