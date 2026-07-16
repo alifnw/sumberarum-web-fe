@@ -1490,43 +1490,34 @@ svg {
 
 .map-shell {
   position: relative;
-  min-height: 480px;
+  min-height: 520px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 48px;
-  background:
-    linear-gradient(32deg, transparent 0 52%, rgb(255 255 255 / 60%) 53% 55%, transparent 56%),
-    linear-gradient(140deg, #ccecc9, #eaf5db 45%, #b1dfaf);
   box-shadow: var(--shadow);
 }
 
-.map-shell::after {
-  position: absolute;
-  inset: 18% 15%;
-  border: 3px dashed var(--primary);
-  border-radius: 58% 42% 55% 45%;
-  content: "";
-  transform: rotate(-8deg);
+.village-map-frame {
+  display: block;
+  width: 100%;
+  min-height: 520px;
+  border: 0;
 }
 
-.map-label {
-  position: absolute;
-  z-index: 2;
-  max-width: 280px;
+.map-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1.15rem 1.3rem;
+  border: 1px solid var(--line);
   border-radius: 22px;
-  padding: 1rem;
-  background: white;
-  box-shadow: var(--shadow-soft);
+  background: var(--surface);
 }
 
-.map-label.one {
-  left: 17%;
-  top: 22%;
-}
-
-.map-label.two {
-  right: 15%;
-  bottom: 18%;
+.map-details p {
+  margin: 0;
 }
 
 .complaint-layout {
@@ -1956,14 +1947,13 @@ svg {
     border-radius: 32px;
   }
 
-  .map-label.one {
-    left: 8%;
-    top: 15%;
+  .village-map-frame {
+    min-height: 420px;
   }
 
-  .map-label.two {
-    right: 8%;
-    bottom: 12%;
+  .map-details {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .person-card {

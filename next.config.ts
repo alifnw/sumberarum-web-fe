@@ -20,6 +20,7 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  "frame-src https://www.google.com",
   "frame-ancestors 'none'",
 ].join("; ");
 const securityHeaders = [

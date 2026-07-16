@@ -37,6 +37,7 @@ import {
   fallbackOfficialsGroupPhoto,
   fallbackVillagePhoto,
   firstMedia,
+  mediaCollectionFromSettings,
   mediaFromSettings,
 } from "@/lib/media";
 import { formatCurrency, formatDate, initials, safeHref } from "@/lib/utils";
@@ -130,10 +131,19 @@ export async function HomeView() {
         "officials.group_photo_url",
       ]),
     ) ?? fallbackOfficialsGroupPhoto;
+  const configuredHeroSlides = mediaCollectionFromSettings(
+    settings.data,
+    (key) => key === "home.hero" || key.startsWith("home.hero."),
+  ).map<HeroCarouselSlide>(({ key, media }) => ({
+    key,
+    label: media.alt_text || "Dokumentasi Desa Sumberarum",
+    media: { ...media, url: media.url ?? "" },
+  }));
   const seenHeroUrls = new Set<string>();
   const heroSlides = [
+    ...configuredHeroSlides,
     {
-      key: "village",
+      key: "village-fallback",
       label: "Desa Sumberarum",
       media: villageMedia,
     },
@@ -1489,27 +1499,6 @@ export async function VillageMapView() {
   const profile = await publicApi.profile();
   const geography = profileByKey(profile.data, "geography");
   const data = record(geography?.data);
-  const rawHamlets = Array.isArray(data.hamlets) ? data.hamlets : [];
-  const hamlets = rawHamlets
-    .filter(
-      (hamlet): hamlet is Record<string, unknown> =>
-        Boolean(hamlet && typeof hamlet === "object"),
-    )
-    .map((hamlet) => ({
-      name:
-        typeof hamlet.name === "string" ? hamlet.name : "Nama belum tersedia",
-      rw: typeof hamlet.rw === "string" ? hamlet.rw : "—",
-      rt:
-        typeof hamlet.rt_count === "number"
-          ? hamlet.rt_count
-          : "belum tersedia",
-    }));
-  const displayedHamlets = hamlets.length
-    ? hamlets
-    : [
-        { name: "Sumberarum", rw: "01", rt: 6 },
-        { name: "Bulurejo", rw: "02", rt: 4 },
-      ];
   const apiBorders = record(data.borders);
   const borderLabels: Record<string, string> = {
     west: "Barat",
@@ -1529,39 +1518,36 @@ export async function VillageMapView() {
     <PublicShell>
       <Breadcrumbs items={[{ label: "Peta Desa" }]} />
       <PageHero
-        description="Gambaran orientasi wilayah Desa Sumberarum. Peta ilustratif ini bukan peta kadastral atau penentu batas hukum."
+        description="Lokasi Desa Sumberarum, Kecamatan Wates, Kabupaten Blitar."
         eyebrow="Wilayah Desa"
-        title="Dua dusun di kawasan Wates"
+        title="Peta Desa Sumberarum"
       />
       <section className="section">
         <div className="shell">
-          <div className="map-shell" aria-label="Ilustrasi pembagian dua dusun" role="img">
-            <div className="map-label one">
-              <p className="person-position">
-                RW {displayedHamlets[0].rw} · {displayedHamlets[0].rt} RT
-              </p>
-              <h2 className="card-title">
-                Dusun {displayedHamlets[0].name}
-              </h2>
-            </div>
-            <div className="map-label two">
-              <p className="person-position">
-                RW {displayedHamlets[1]?.rw ?? "—"} ·{" "}
-                {displayedHamlets[1]?.rt ?? "belum tersedia"} RT
-              </p>
-              <h2 className="card-title">
-                Dusun {displayedHamlets[1]?.name ?? "kedua"}
-              </h2>
-            </div>
+          <div className="map-shell">
+            <iframe
+              allowFullScreen
+              className="village-map-frame"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              src="https://www.google.com/maps?q=-8.2517015,112.3367573&z=15&output=embed"
+              title="Google Maps Desa Sumberarum, Wates, Kabupaten Blitar"
+            />
           </div>
           <ApiNotice visible={profile.source === "fallback"} />
-          <div className="notice" style={{ marginTop: "1.5rem" }}>
-            <strong>Peta ilustratif</strong>
-            <p style={{ margin: 0 }}>
-              Visual ini tidak menggunakan dokumen peta internal, data warga,
-              atau titik GPS rumah. Koordinat perkiraan pusat desa dan batas
-              administrasi perlu diverifikasi sebelum integrasi peta produksi.
+          <div className="map-details">
+            <p>
+              Titik peta menunjukkan pusat Desa Sumberarum. Gunakan Google
+              Maps untuk petunjuk arah dan tampilan peta yang lebih lengkap.
             </p>
+            <a
+              className="button button-secondary"
+              href="https://www.google.com/maps/place/Sumberarum,+Wates,+Blitar+Regency,+East+Java/@-8.2531554,112.3293081,3257m/data=!3m1!1e3!4m6!3m5!1s0x2e78bc1d404ea8fb:0xd6836201ec491ca7!8m2!3d-8.2517015!4d112.3367573!16s%2Fg%2F12hhhw8zw?entry=ttu"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Buka di Google Maps <Icon name="arrow" size={18} />
+            </a>
           </div>
           <div className="grid-2" style={{ marginTop: "1.5rem" }}>
             {displayedBorders.map(([direction, location]) => (

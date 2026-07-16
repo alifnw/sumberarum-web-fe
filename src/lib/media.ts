@@ -70,6 +70,31 @@ export function mediaFromSettings(
   return null;
 }
 
+/**
+ * Returns published site assets in the order provided by the API. This keeps
+ * the homepage gallery editable: administrators can add `home.hero.*` assets
+ * without a frontend release.
+ */
+export function mediaCollectionFromSettings(
+  settings: SiteSettings | null,
+  keyMatches: (key: string) => boolean,
+): Array<{ key: string; media: Media }> {
+  const assetMap =
+    settings?.assets &&
+    typeof settings.assets === "object" &&
+    !Array.isArray(settings.assets)
+      ? (settings.assets as Record<string, unknown>)
+      : null;
+
+  if (!assetMap) return [];
+
+  return Object.entries(assetMap).flatMap(([key, value]) => {
+    if (!keyMatches(key)) return [];
+    const media = mediaValue(value);
+    return media ? [{ key, media }] : [];
+  });
+}
+
 export function firstMedia(
   ...values: Array<Media | null | undefined>
 ): Media | null {
