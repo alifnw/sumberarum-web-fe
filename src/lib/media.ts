@@ -1,8 +1,8 @@
 import type { Media, SiteSettings } from "@/lib/types";
 
 export const fallbackBrandLogo: Media = {
-  url: "/assets/logo-kabupaten-blitar.png",
-  alt_text: "Lambang Kabupaten Blitar",
+  url: "/assets/logo-desa-sumberarum.png",
+  alt_text: "Logo Desa Sumberarum",
 };
 
 export const fallbackVillagePhoto: Media = {

@@ -41,6 +41,13 @@ export function truncate(value: unknown, length = 90) {
     : normalized;
 }
 
+export function sortByOrder<T extends { sort_order?: number | null }>(items: T[]) {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (a.item.sort_order ?? a.index) - (b.item.sort_order ?? b.index))
+    .map(({ item }) => item);
+}
+
 export function safeHref(value?: string | null) {
   if (!value) return undefined;
   try {

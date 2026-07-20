@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { Official } from "@/lib/types";
-import { initials } from "@/lib/utils";
+import { initials, sortByOrder } from "@/lib/utils";
 
 type ChartOfficial = Omit<Official, "children">;
 
@@ -15,17 +15,6 @@ function officialKey(official: ChartOfficial) {
   return typeof official.id === "number"
     ? `id:${official.id}`
     : `${official.position}:${official.name}`.toLocaleLowerCase("id-ID");
-}
-
-function ordered(officials: ChartOfficial[]) {
-  return officials
-    .map((official, index) => ({ official, index }))
-    .sort(
-      (left, right) =>
-        (left.official.sort_order ?? left.index) -
-        (right.official.sort_order ?? right.index),
-    )
-    .map(({ official }) => official);
 }
 
 /**
@@ -53,7 +42,7 @@ function flattenOfficials(officials: Official[]) {
   };
 
   officials.forEach((official) => visit(official));
-  return ordered(Array.from(flattened.values()));
+  return sortByOrder(Array.from(flattened.values()));
 }
 
 function searchable(official: ChartOfficial) {
@@ -161,7 +150,7 @@ function buildGroups(officials: ChartOfficial[], villageHead?: ChartOfficial) {
       branch?: ChartOfficial,
     ) => boolean,
   ) =>
-    ordered(
+    sortByOrder(
       remaining.filter((official) => {
         const key = officialKey(official);
         if (consumed.has(key)) return false;

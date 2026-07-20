@@ -180,13 +180,6 @@ export type PublicDocument = {
   fiscal_year?: number | null;
 };
 
-export type BudgetCategory = {
-  id?: number;
-  name: string;
-  type: "revenue" | "expenditure" | "financing";
-  budget_amount?: number;
-};
-
 export type ProfileSection = {
   key: string;
   title: string;

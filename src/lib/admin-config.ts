@@ -148,7 +148,8 @@ const resources: AdminResource[] = [
         type: "select",
         required: true,
         options: [
-          { label: "Logo Kabupaten Blitar", value: "branding.logo" },
+          { label: "Logo Desa Sumberarum", value: "branding.logo" },
+          { label: "Logo Kabupaten Blitar", value: "branding.kabupaten_logo" },
           { label: "Foto utama beranda", value: "home.hero" },
           { label: "Foto profil desa", value: "profile.village" },
           {
@@ -946,6 +947,12 @@ const superAdminTransitions: Record<
 resources.forEach((resource) => {
   resource.superAdminTransition = superAdminTransitions[resource.key];
 });
+
+export function adminEndpoint(resource: AdminResource) {
+  return resource.endpoint
+    ? `/api/admin/${resource.endpoint}`
+    : `/api/admin/content/${resource.key}`;
+}
 
 export const adminResources = resources;
 

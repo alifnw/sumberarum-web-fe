@@ -55,21 +55,41 @@ export function PublicHeader({
   name,
   district,
   logo,
+  institutions,
 }: {
   name?: string;
   district?: string;
   logo?: Media | null;
+  institutions?: { href: string; label: string }[];
 }) {
   return (
     <header className="site-header">
       <div className="shell header-inner">
         <Brand district={district} logo={logo} name={name} />
         <nav aria-label="Navigasi utama" className="desktop-nav">
-          {publicNavigation.map((item) => (
-            <Link className="nav-link" href={item.href} key={item.href}>
-              {item.label}
-            </Link>
-          ))}
+          {publicNavigation.map((item) =>
+            item.children ? (
+              <div className="nav-dropdown" key={item.href}>
+                <Link className="nav-link" href={item.href}>
+                  {item.label} <Icon name="chevron" size={12} />
+                </Link>
+                <div className="nav-dropdown-menu">
+                  {(item.href === "/kelembagaan" && institutions
+                    ? [{ href: "/kelembagaan", label: "Semua Lembaga" }, ...institutions]
+                    : item.children
+                  ).map((child) => (
+                    <Link className="nav-dropdown-item" href={child.href} key={child.href}>
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link className="nav-link" href={item.href} key={item.href}>
+                {item.label}
+              </Link>
+            ),
+          )}
           <Link className="button button-primary" href="/pengaduan">
             Hubungi Desa
           </Link>
@@ -86,6 +106,7 @@ export function PublicFooter({
   address,
   email,
   instagram,
+  instagramPkk,
   phone,
   whatsapp,
   logo,
@@ -95,11 +116,15 @@ export function PublicFooter({
   address?: string;
   email?: string;
   instagram?: string;
+  instagramPkk?: string;
   phone?: string;
   whatsapp?: string;
   logo?: Media | null;
 }) {
   const instagramUrl = safeHref(instagram);
+  const instagramPkkUrl = safeHref(instagramPkk);
+  const instagramUser = instagramUrl ? new URL(instagramUrl).pathname.replace(/^\//, "") : "";
+  const instagramPkkUser = instagramPkkUrl ? new URL(instagramPkkUrl).pathname.replace(/^\//, "") : "";
   return (
     <footer className="site-footer">
       <div className="shell">
@@ -150,19 +175,32 @@ export function PublicFooter({
               {address ||
                 "Jl. Merdeka No. 150, Desa Sumberarum, Kecamatan Wates, Kabupaten Blitar"}
             </p>
-            <a href={`mailto:${email || "sumberarumpemdes@gmail.com"}`}>
-              {email || "sumberarumpemdes@gmail.com"}
+            <a href={`mailto:${email || "pemdessumberarum150@gmail.com"}`}>
+              {email || "pemdessumberarum150@gmail.com"}
             </a>
             {phone ? <p>Telepon: {phone}</p> : null}
             {whatsapp ? <p>WhatsApp: {whatsapp}</p> : null}
             {instagramUrl ? (
               <p>
               <a
+                className="social-link"
                 href={instagramUrl}
                 rel="noreferrer"
                 target="_blank"
               >
-                Instagram resmi
+                <Icon name="instagram" size={18} /> {instagramUser}
+              </a>
+              </p>
+            ) : null}
+            {instagramPkkUrl ? (
+              <p>
+              <a
+                className="social-link"
+                href={instagramPkkUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                <Icon name="instagram" size={18} /> {instagramPkkUser}
               </a>
               </p>
             ) : null}
@@ -193,7 +231,10 @@ function setting(
 }
 
 export async function PublicShell({ children }: { children: ReactNode }) {
-  const settingsResult = await publicApi.settings();
+  const [settingsResult, institutionsResult] = await Promise.all([
+    publicApi.settings(),
+    publicApi.institutions(),
+  ]);
   const settings = settingsResult.data;
   const name = setting(settings, "village.name", "Desa Sumberarum");
   const district = setting(settings, "village.district", "Kecamatan Wates");
@@ -204,13 +245,23 @@ export async function PublicShell({ children }: { children: ReactNode }) {
       "branding.logo_url",
       "village.logo",
     ]) ?? fallbackBrandLogo;
-
+  const institutions = institutionsResult.data?.data?.map(
+    (i: { slug: string; name: string }) => ({
+      href: `/kelembagaan/${i.slug}`,
+      label: i.name,
+    }),
+  );
   return (
     <>
       <a className="skip-link" href="#konten-utama">
         Lewati ke konten utama
       </a>
-      <PublicHeader district={district} logo={logo} name={name} />
+      <PublicHeader
+        district={district}
+        institutions={institutions}
+        logo={logo}
+        name={name}
+      />
       <main className="page-main" id="konten-utama" tabIndex={-1}>
         {children}
       </main>
@@ -224,12 +275,17 @@ export async function PublicShell({ children }: { children: ReactNode }) {
         email={setting(
           settings,
           "contact.email",
-          "sumberarumpemdes@gmail.com",
+          "pemdessumberarum150@gmail.com",
         )}
         instagram={setting(
           settings,
           "social.instagram",
           "https://www.instagram.com/pemdes.sumberarum_official",
+        )}
+        instagramPkk={setting(
+          settings,
+          "social.instagram_pkk",
+          "https://www.instagram.com/pkk_desasumberarum",
         )}
         logo={logo}
         name={name}
@@ -279,6 +335,15 @@ export function PageHero({
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="title-lg">{title}</h1>
         {description ? <p className="lead">{description}</p> : null}
+        <div className="page-hero-badge">
+          <Image
+            alt="Lambang Kabupaten Blitar"
+            height={40}
+            src="/assets/logo-kabupaten-blitar.png"
+            width={40}
+          />
+          <span>Kabupaten Blitar</span>
+        </div>
       </div>
     </section>
   );

@@ -15,14 +15,17 @@ export type IconName =
   | "heart"
   | "home"
   | "image"
+  | "instagram"
   | "info"
   | "logout"
   | "map"
   | "menu"
   | "news"
+  | "play"
   | "plus"
   | "search"
   | "shield"
+  | "stop"
   | "store"
   | "trash"
   | "users";
@@ -89,6 +92,13 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="m21 15-5-5L5 20" />
     </>
   ),
+  instagram: (
+    <>
+      <rect x="2" y="2" width="20" height="20" rx="5" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="17.5" cy="6.5" r="1.5" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -114,6 +124,7 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M17 9h4v10a2 2 0 0 1-2 2M7 9h6M7 13h6M7 17h4" />
     </>
   ),
+  play: <path d="M7 4l13 8-13 8V4Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   search: (
     <>
@@ -122,6 +133,7 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   shield: <path d="M12 3 4 6v5c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V6z" />,
+  stop: <rect x="6" y="6" width="12" height="12" rx="1" />,
   store: (
     <>
       <path d="M4 10v11h16V10M3 10l2-6h14l2 6" />

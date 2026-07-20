@@ -1,12 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backendUrl } from "@/lib/backend-url.server";
 import { ADMIN_COOKIE } from "@/lib/auth";
-import { adminResourceMap } from "@/lib/admin-config";
-import {
-  adminProxyTargetPath,
-  validAdminProxyPath,
-} from "@/lib/admin-proxy-path";
-import { isTrustedMutation } from "@/lib/request-security";
 
 async function proxy(
   request: NextRequest,
@@ -18,18 +12,7 @@ async function proxy(
   }
 
   const { path } = await context.params;
-  if (
-    !validAdminProxyPath(path, (key) => {
-      const resource = adminResourceMap.get(key);
-      return Boolean(resource && !resource.endpoint);
-    })
-  ) {
-    return NextResponse.json({ message: "Jalur administrasi tidak diizinkan." }, { status: 404 });
-  }
-  if (!isTrustedMutation(request)) {
-    return NextResponse.json({ message: "Permintaan lintas situs ditolak." }, { status: 403 });
-  }
-  const url = new URL(`${backendUrl()}${adminProxyTargetPath(path)}`);
+  const url = new URL(`${backendUrl()}/api/v1/admin/${path.join("/")}`);
   request.nextUrl.searchParams.forEach((value, key) => {
     url.searchParams.append(key, value);
   });

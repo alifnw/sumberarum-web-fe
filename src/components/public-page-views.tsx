@@ -22,16 +22,17 @@ import {
   MediaVisual,
   NewsCard,
   Pagination,
-  PersonCard,
   ProjectProgress,
   SectionHeading,
   ServiceCard,
   StatCard,
 } from "@/components/ui";
+import { NewsCarousel } from "@/components/news-carousel";
 import { publicApi } from "@/lib/api";
+import { dukcapilServices } from "@/lib/services-data";
+import { dummyNews } from "@/lib/dummy-news";
 import {
   apbdesPlan2026,
-  fallbackServices,
   villageProfile,
 } from "@/lib/content";
 import {
@@ -72,16 +73,16 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 export async function HomeView() {
-  const [services, news, umkms, profile, officials, budget, settings] =
+  const [news, umkms, profile, officials, budget, settings] =
     await Promise.all([
-    publicApi.services(fallbackServices),
-    publicApi.news({ per_page: 3 }),
+    publicApi.news({ per_page: 7 }),
     publicApi.umkms({ per_page: 3 }),
     publicApi.profile(),
     publicApi.officials(),
     publicApi.budgetSummary(),
     publicApi.settings(),
   ]);
+  const newsItems = news.data.data.length ? news.data.data : dummyNews;
   const history = profileByKey(profile.data, "history");
   const geography = profileByKey(profile.data, "geography");
   const historyCopy =
@@ -90,25 +91,6 @@ export async function HomeView() {
     geography?.summary ||
     plainText(geography?.content) ||
     villageProfile.geography;
-  const homeGeographyData = record(geography?.data);
-  const homeHamlets = Array.isArray(homeGeographyData.hamlets)
-    ? homeGeographyData.hamlets.filter(
-        (hamlet): hamlet is Record<string, unknown> =>
-          Boolean(hamlet && typeof hamlet === "object"),
-      )
-    : [];
-  const hamletCount = homeHamlets.length || 2;
-  const rtCount =
-    homeHamlets.reduce(
-      (total, hamlet) =>
-        total +
-        (typeof hamlet.rt_count === "number" ? hamlet.rt_count : 0),
-      0,
-    ) || 10;
-  const elevation =
-    typeof homeGeographyData.elevation_m === "number"
-      ? `${homeGeographyData.elevation_m.toLocaleString("id-ID")} m`
-      : "387,60 m";
   const villageHead = flattenOfficials(officials.data.data).find(
     (official) => official.position === "Kepala Desa",
   );
@@ -186,10 +168,13 @@ export async function HomeView() {
       <section className="hero">
         <div className="shell hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">Portal Resmi Desa</p>
+            <p className="eyebrow">Desa Sumberarum</p>
             <h1 className="title-xl">
-              Bersama membangun Sumberarum yang mandiri dan berkelanjutan.
+              Selamat datang di Sumberarum
             </h1>
+            <p className="hero-subtitle">
+              Desa yang terus tumbuh — dari tradisi, oleh warganya, untuk masa depan bersama.
+            </p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/layanan">
                 Jelajahi layanan <Icon name="arrow" size={18} />
@@ -197,6 +182,15 @@ export async function HomeView() {
               <Link className="button button-secondary" href="/profil">
                 Kenali desa
               </Link>
+            </div>
+            <div className="hero-badge">
+              <Image
+                alt="Lambang Kabupaten Blitar"
+                height={36}
+                src="/assets/logo-kabupaten-blitar.png"
+                width={36}
+              />
+              <span>Kabupaten Blitar</span>
             </div>
           </div>
           {heroSlides.length ? (
@@ -207,31 +201,45 @@ export async function HomeView() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="shell">
-          <div className="stats-strip">
-            <StatCard label="Dusun" value={String(hamletCount)} />
-            <StatCard label="Rukun Tetangga" value={String(rtCount)} />
-            <StatCard label="Ketinggian wilayah" value={elevation} />
-          </div>
-        </div>
-      </section>
+      <NewsCarousel articles={newsItems} />
 
-      <section className="section-tight">
+      <section className="section section-welcome">
         <div className="shell split">
-          <div>
-            <p className="eyebrow">Pemerintah Desa</p>
-            <h2 className="title-lg">Pelayanan dipimpin dengan arah yang jelas.</h2>
-            <p className="lead">
-              Kepala Desa memimpin penyelenggaraan pemerintahan bersama
-              perangkat desa sesuai struktur dan tugasnya.
+          <div className="welcome-copy">
+            <p className="eyebrow on-dark">Sambutan Kepala Desa</p>
+            <h2 className="title-lg on-dark">
+              Selamat datang di rumah kita bersama.
+            </h2>
+            <p className="lead on-dark">
+              Sumberarum bukan sekadar nama di peta — ini adalah tempat kita
+              bercerita, bertumbuh, dan bergotong royong. Setiap warganya adalah
+              bagian dari denyut napi desa. Mari kita rawat bersama.
             </p>
-            <Link className="button button-primary" href="/profil/aparatur">
-              Lihat struktur organisasi <Icon name="arrow" size={18} />
+            <Link className="button button-light" href="/profil/aparatur">
+              Kenali perangkat desa <Icon name="arrow" size={18} />
             </Link>
           </div>
           {villageHead ? (
-            <PersonCard person={villageHead} />
+            <div className="kades-card">
+              <div className="kades-photo">
+                {villageHead.media?.url ? (
+                  <Image
+                    alt={villageHead.media.alt_text || `Kepala Desa ${villageHead.name}`}
+                    className="image-cover"
+                    fill
+                    priority
+                    sizes="240px"
+                    src={villageHead.media.url}
+                  />
+                ) : (
+                  <span className="kades-initials">{initials(villageHead.name)}</span>
+                )}
+              </div>
+              <div className="kades-info">
+                <p className="kades-position">{villageHead.position}</p>
+                <h3 className="kades-name">{villageHead.name}</h3>
+              </div>
+            </div>
           ) : (
             <div className="notice">
               <strong>Profil pimpinan sedang dimuat</strong>
@@ -252,12 +260,11 @@ export async function HomeView() {
               </Link>
             }
             description="Pilih jenis layanan untuk melihat informasi yang telah diterbitkan pemerintah desa."
-            eyebrow="Layanan Warga"
+            eyebrow="Layanan Desa"
             title="Mulai dari kebutuhan Anda"
           />
-          <ApiNotice visible={services.source === "fallback"} />
           <div className="grid-3">
-            {services.data.data.slice(0, 6).map((service) => (
+            {dukcapilServices.slice(0, 6).map((service) => (
               <ServiceCard key={service.slug} service={service} />
             ))}
           </div>
@@ -286,7 +293,7 @@ export async function HomeView() {
         <div className="shell">
           <SectionHeading
             description="Akses cepat ke orientasi wilayah dan ringkasan rencana anggaran desa."
-            eyebrow="Desa Terbuka"
+            eyebrow="Transparansi & Akuntabilitas"
             title="Kenali wilayah dan perencanaannya"
           />
           <div className="grid-2">
@@ -326,31 +333,6 @@ export async function HomeView() {
         </div>
       </section>
 
-      <section className="section section-green">
-        <div className="shell">
-          <SectionHeading
-            dark
-            eyebrow="Kabar Desa"
-            title="Berita dan pengumuman"
-          />
-          {news.data.data.length ? (
-            <div className="grid-3">
-              {news.data.data.map((article) => (
-                <NewsCard article={article} key={article.slug} />
-              ))}
-            </div>
-          ) : news.failure ? (
-            <ApiUnavailableState resource="berita desa" />
-          ) : (
-            <EmptyState
-              description="Belum ada berita terbaru."
-              icon="news"
-              title="Belum ada berita terbaru"
-            />
-          )}
-        </div>
-      </section>
-
       <section className="section">
         <div className="shell">
           <SectionHeading
@@ -359,7 +341,7 @@ export async function HomeView() {
                 Jelajahi UMKM
               </Link>
             }
-            eyebrow="Potensi Lokal"
+            eyebrow="Potensi Desa"
             title="Ruang tumbuh pelaku usaha desa"
           />
           {umkms.data.data.length ? (
@@ -404,6 +386,24 @@ export async function ProfileView() {
     plainText(visionMission?.content) ||
     villageProfile.vision;
   const missions = apiMission.length ? apiMission : villageProfile.missions;
+  const profileHamlets = Array.isArray(geographyData.hamlets)
+    ? geographyData.hamlets.filter(
+        (hamlet): hamlet is Record<string, unknown> =>
+          Boolean(hamlet && typeof hamlet === "object"),
+      )
+    : [];
+  const hamletCount = profileHamlets.length || 2;
+  const rtCount =
+    profileHamlets.reduce(
+      (total, hamlet) =>
+        total +
+        (typeof hamlet.rt_count === "number" ? hamlet.rt_count : 0),
+      0,
+    ) || 10;
+  const elevation =
+    typeof geographyData.elevation_m === "number"
+      ? `${geographyData.elevation_m.toLocaleString("id-ID")} m`
+      : "387,60 m";
   const apiBorders = record(geographyData.borders);
   const borderLabels: Record<string, string> = {
     west: "Barat",
@@ -436,9 +436,18 @@ export async function ProfileView() {
       <Breadcrumbs items={[{ label: "Profil Desa" }]} />
       <PageHero
         description="Mengenal perjalanan, arah pembangunan, dan kondisi wilayah Desa Sumberarum berdasarkan dokumen perencanaan desa."
-        eyebrow="Profil Desa"
+        eyebrow="Mengenal Sumberarum"
         title="Sumberarum, desa yang tumbuh bersama warganya"
       />
+      <section className="section">
+        <div className="shell">
+          <div className="stats-strip">
+            <StatCard label="Dusun" value={String(hamletCount)} />
+            <StatCard label="Rukun Tetangga" value={String(rtCount)} />
+            <StatCard label="Ketinggian wilayah" value={elevation} />
+          </div>
+        </div>
+      </section>
       <section className="section">
         <div className="shell split">
           <article className="prose">
@@ -487,7 +496,7 @@ export async function ProfileView() {
 
       <section className="section section-muted">
         <div className="shell">
-          <SectionHeading eyebrow="Arah Desa" title="Visi dan misi" />
+          <SectionHeading eyebrow="Visi & Arah" title="Visi dan misi" />
           <div className="split">
             <div className="info-panel">
               <p className="eyebrow on-dark">Visi</p>
@@ -546,7 +555,7 @@ export async function OfficialsView() {
         ]}
       />
       <PageHero
-        eyebrow="Pemerintahan"
+        eyebrow="Aparatur & Pemerintahan"
         title="Struktur Pemerintah Desa Sumberarum"
       />
       <section className="section-tight">
@@ -574,7 +583,7 @@ export async function OfficialsView() {
 
 export async function ServicesView({ search }: { search?: string }) {
   const services = await publicApi.services(
-    search ? [] : fallbackServices,
+    [],
     search ? { search } : undefined,
   );
   return (
@@ -582,7 +591,7 @@ export async function ServicesView({ search }: { search?: string }) {
       <Breadcrumbs items={[{ label: "Layanan" }]} />
       <PageHero
         description="Temukan panduan layanan desa. Persyaratan, biaya, dan durasi hanya ditampilkan setelah diverifikasi petugas."
-        eyebrow="Pelayanan Publik"
+        eyebrow="Layanan & Informasi"
         title="Layanan yang lebih mudah dipahami"
       />
       <section className="section">
@@ -645,11 +654,8 @@ export async function ServicesView({ search }: { search?: string }) {
 }
 
 export async function ServiceDetailView({ slug }: { slug: string }) {
-  const fallback = fallbackServices.find((service) => service.slug === slug);
-  const result = await publicApi.service(slug, fallback);
-  const service = result.data;
-
-  if (result.failure === "not_found") notFound();
+  const { dukcapilServices } = await import("@/lib/services-data");
+  const service = dukcapilServices.find((s) => s.slug === slug) ?? null;
 
   if (!service) {
     return (
@@ -688,10 +694,6 @@ export async function ServiceDetailView({ slug }: { slug: string }) {
       <section className="section">
         <div className="shell split">
           <div>
-            <ApiNotice visible={result.source === "fallback"}>
-              Rincian persyaratan, biaya, durasi, dan formulir untuk layanan ini
-              belum diverifikasi. Hubungi kantor desa sebelum mengurus dokumen.
-            </ApiNotice>
             <article className="prose">
               <h2 style={{ marginTop: 0 }}>Tentang layanan</h2>
               {service.description ? (
@@ -820,7 +822,7 @@ export async function InstitutionsView() {
       <Breadcrumbs items={[{ label: "Kelembagaan" }]} />
       <PageHero
         description="Ruang informasi lembaga kemasyarakatan dan badan desa yang telah memiliki data serta masa kepengurusan terverifikasi."
-        eyebrow="Kelembagaan Desa"
+        eyebrow="Lembaga & Organisasi"
         title="Kolaborasi untuk masyarakat"
       />
       <section className="section">
@@ -899,6 +901,18 @@ export async function InstitutionDetailView({ slug }: { slug: string }) {
             ) : (
               <p>Deskripsi lembaga belum diterbitkan.</p>
             )}
+            {institution.slug === "karang-taruna" ? (
+              <p style={{ marginTop: "1rem" }}>
+                <a
+                  className="social-link"
+                  href="https://www.instagram.com/bhaktiremaja.sumberarum"
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <Icon name="instagram" size={18} /> bhaktiremaja.sumberarum
+                </a>
+              </p>
+            ) : null}
             {institution.vision ? (
               <>
                 <h2>Visi</h2>
@@ -999,7 +1013,7 @@ export async function NewsView({
       <Breadcrumbs items={[{ label: "Berita" }]} />
       <PageHero
         description="Berita, pengumuman, dan agenda yang telah melewati proses editorial Pemerintah Desa Sumberarum."
-        eyebrow="Kabar Desa"
+        eyebrow="Berita & Pengumuman"
         title="Informasi terbaru untuk warga"
       />
       <section className="section">
@@ -1393,10 +1407,10 @@ export async function TransparencyView() {
       <Breadcrumbs items={[{ label: "Transparansi" }]} />
       <PageHero
         description="Ringkasan anggaran, proyek, dan dokumen publik. Jenis dataset selalu ditandai agar rencana tidak tertukar dengan realisasi."
-        eyebrow="Transparansi Desa"
+        eyebrow="Anggaran & Transparansi"
         title="Anggaran terbuka, informasi lebih jelas"
       />
-      <section className="section">
+      <section className="section" id="anggaran">
         <div className="shell">
           <SectionHeading
             description={
@@ -1454,7 +1468,7 @@ export async function TransparencyView() {
         </div>
       </section>
 
-      <section className="section section-muted">
+      <section className="section section-muted" id="proyek">
         <div className="shell">
           <SectionHeading
             description="Kemajuan hanya ditampilkan bila status dan persentasenya tersedia dari sumber resmi."
@@ -1477,7 +1491,7 @@ export async function TransparencyView() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" id="dokumen">
         <div className="shell">
           <SectionHeading
             description="Setiap berkas perlu disanitasi, diberi versi, dan diperiksa sebelum tersedia untuk publik."
@@ -1577,7 +1591,7 @@ export function ContactView() {
       <Breadcrumbs items={[{ label: "Hubungi Desa" }]} />
       <PageHero
         description="Sampaikan permintaan informasi umum atau saran tanpa membagikan data pribadi sensitif."
-        eyebrow="Kontak dan Aspirasi"
+        eyebrow="Aspirasi & Kontak"
         title="Kami siap mendengar"
       />
       <section className="section">

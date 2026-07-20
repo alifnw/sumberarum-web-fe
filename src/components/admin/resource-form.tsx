@@ -5,15 +5,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { AdminMediaPicker } from "@/components/admin/media-picker";
-import type { AdminField, AdminResource } from "@/lib/admin-config";
+import { adminEndpoint, type AdminField, type AdminResource } from "@/lib/admin-config";
 
 type DataRecord = Record<string, unknown>;
-
-function endpoint(resource: AdminResource) {
-  return resource.endpoint
-    ? `/api/admin/${resource.endpoint}`
-    : `/api/admin/content/${resource.key}`;
-}
 
 function stringValue(value: unknown, type?: AdminField["type"]) {
   if (value === null || value === undefined) return "";
@@ -190,7 +184,7 @@ export function AdminResourceForm({
     async function load() {
       setLoading(true);
       try {
-        const response = await fetch(`${endpoint(resource)}/${recordId}`, {
+        const response = await fetch(`${adminEndpoint(resource)}/${recordId}`, {
           cache: "no-store",
         });
         const payload = (await response.json()) as {
@@ -257,8 +251,8 @@ export function AdminResourceForm({
       }
 
       const url = editing
-        ? `${endpoint(resource)}/${recordId}`
-        : endpoint(resource);
+        ? `${adminEndpoint(resource)}/${recordId}`
+        : adminEndpoint(resource);
       const response = await fetch(url, {
         method: editing ? "PATCH" : "POST",
         headers,

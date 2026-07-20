@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiPaths } from "@/lib/api";
 import { backendUrl } from "@/lib/backend-url.server";
-import { isTrustedMutation } from "@/lib/request-security";
-
 const allowedFields = new Set([
   "name",
   "email",
@@ -15,13 +13,6 @@ const allowedFields = new Set([
 ]);
 
 export async function POST(request: NextRequest) {
-  if (!isTrustedMutation(request)) {
-    return NextResponse.json(
-      { message: "Permintaan lintas situs ditolak." },
-      { status: 403 },
-    );
-  }
-
   try {
     const input = (await request.json()) as Record<string, unknown>;
     const payload = Object.fromEntries(

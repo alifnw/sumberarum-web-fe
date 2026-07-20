@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     index: allowIndexing,
     follow: allowIndexing,
   },
+  icons: { icon: "/favicon.png" },
 };
 
 export default function RootLayout({
@@ -25,7 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html data-scroll-behavior="smooth" lang="id">
+    <html
+      data-scroll-behavior="smooth"
+      lang="id"
+    >
       <body>{children}</body>
     </html>
   );

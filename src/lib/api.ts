@@ -17,18 +17,6 @@ import type {
 const PUBLIC_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://127.0.0.1:8000";
-const BUNDLED_FALLBACKS_ENABLED =
-  process.env.NODE_ENV !== "production" &&
-  (() => {
-    try {
-      return ["127.0.0.1", "localhost", "::1"].includes(
-        new URL(PUBLIC_API_URL).hostname,
-      );
-    } catch {
-      return false;
-    }
-  })();
-
 export const apiPaths = {
   home: "/api/v1/home",
   site: "/api/v1/site-settings",
@@ -43,10 +31,6 @@ export const apiPaths = {
   budgets: "/api/v1/transparency/summary",
   complaints: "/api/v1/contact-messages",
 } as const;
-
-type FetchOptions = RequestInit & {
-  revalidate?: number;
-};
 
 class ApiError extends Error {
   status: number;
@@ -75,7 +59,7 @@ function normalizeMediaUrls(value: unknown): unknown {
   return value;
 }
 
-async function request<T>(path: string, options: FetchOptions = {}): Promise<T> {
+async function request<T>(path: string, options: RequestInit & { revalidate?: number } = {}): Promise<T> {
   const { revalidate = 60, ...init } = options;
   const response = await fetch(`${PUBLIC_API_URL}${path}`, {
     ...init,
@@ -144,23 +128,16 @@ export const publicApi = {
   settings: () => getItem<SiteSettings>(apiPaths.site),
   profile: () => getItem<ProfileSection[]>(apiPaths.profile),
   officials: (fallback: Official[] = []) =>
-    getCollection<Official>(
-      apiPaths.officials,
-      BUNDLED_FALLBACKS_ENABLED ? fallback : [],
-    ),
+    getCollection<Official>(apiPaths.officials, fallback),
   services: (
     fallback: Service[] = [],
     query?: Record<string, string | number | undefined>,
   ) =>
-    getCollection<Service>(
-      apiPaths.services,
-      BUNDLED_FALLBACKS_ENABLED ? fallback : [],
-      query,
-    ),
+    getCollection<Service>(apiPaths.services, fallback, query),
   service: (slug: string, fallback?: Service) =>
     getItem<Service>(
       `${apiPaths.services}/${encodeURIComponent(slug)}`,
-      BUNDLED_FALLBACKS_ENABLED ? fallback : undefined,
+      fallback,
     ),
   institutions: () => getCollection<Institution>(apiPaths.institutions),
   institution: (slug: string) =>

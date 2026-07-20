@@ -58,13 +58,28 @@ export function MediaVisual({
   fit?: "cover" | "contain";
 }) {
   if (media?.url) {
+    const isSvg = media.url.match(/\.svg(\?|$)/);
+    const className = `media-placeholder${small ? " small" : ""}${blue ? " blue" : ""}${fit === "contain" ? " contain" : ""}`;
+    const imgClass = fit === "contain" ? "image-contain" : "image-cover";
+
+    if (isSvg) {
+      return (
+        <div className={className}>
+          <img
+            alt={media.alt_text || label}
+            className={imgClass}
+            src={media.url}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: fit === "contain" ? "contain" : "cover" }}
+          />
+        </div>
+      );
+    }
+
     return (
-      <div
-        className={`media-placeholder${small ? " small" : ""}${blue ? " blue" : ""}${fit === "contain" ? " contain" : ""}`}
-      >
+      <div className={className}>
         <Image
           alt={media.alt_text || label}
-          className={fit === "contain" ? "image-contain" : "image-cover"}
+          className={imgClass}
           fill
           priority={priority}
           sizes="(max-width: 800px) 100vw, 40vw"

@@ -49,7 +49,9 @@ const nextConfig: NextConfig = {
   images: {
     // Next 16 blocks private-IP optimization by default. Restrict the
     // development exception to an explicitly configured loopback API only.
+    dangerouslyAllowSVG: true,
     dangerouslyAllowLocalIP: allowLoopbackImageOptimization,
+    contentDispositionType: "inline",
     maximumRedirects: 0,
     remotePatterns: [new URL(`${apiOrigin}/**`)],
   },

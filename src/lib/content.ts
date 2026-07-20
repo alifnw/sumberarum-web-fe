@@ -1,5 +1,3 @@
-import type { Service } from "@/lib/types";
-
 export const villageProfile = {
   name: "Desa Sumberarum",
   district: "Kecamatan Wates, Kabupaten Blitar",
@@ -28,51 +26,6 @@ export const villageProfile = {
     "Menguatkan perekonomian dan kesejahteraan masyarakat.",
   ],
 };
-
-export const fallbackServices: Service[] = [
-  {
-    name: "Administrasi Kependudukan",
-    slug: "administrasi-kependudukan",
-    summary:
-      "Informasi pengantar dan formulir administrasi kependudukan bagi warga.",
-    icon: "users",
-  },
-  {
-    name: "Surat Keterangan",
-    slug: "surat-keterangan",
-    summary:
-      "Panduan pengajuan berbagai surat keterangan yang diterbitkan desa.",
-    icon: "file",
-  },
-  {
-    name: "Kelahiran dan Kematian",
-    slug: "kelahiran-dan-kematian",
-    summary:
-      "Informasi dokumen pendukung untuk pencatatan kelahiran dan kematian.",
-    icon: "heart",
-  },
-  {
-    name: "Perpindahan Penduduk",
-    slug: "perpindahan-penduduk",
-    summary:
-      "Panduan awal bagi warga yang akan mengurus perpindahan atau kedatangan.",
-    icon: "map",
-  },
-  {
-    name: "Bantuan Hukum",
-    slug: "bantuan-hukum",
-    summary:
-      "Informasi dan rujukan awal melalui Pos Bantuan Hukum Desa.",
-    icon: "shield",
-  },
-  {
-    name: "Unduhan Formulir",
-    slug: "unduhan-formulir",
-    summary:
-      "Kumpulan formulir kosong dengan catatan untuk selalu memverifikasi versi terbaru.",
-    icon: "download",
-  },
-];
 
 export const apbdesPlan2026 = {
   revenue: 1_295_955_991.59,

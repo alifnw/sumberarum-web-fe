@@ -4,7 +4,6 @@ import {
   ADMIN_COOKIE,
   adminCookieAttributes,
 } from "@/lib/auth";
-import { isTrustedMutation } from "@/lib/request-security";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE)?.value;
@@ -34,9 +33,6 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isTrustedMutation(request)) {
-    return NextResponse.json({ message: "Permintaan lintas situs ditolak." }, { status: 403 });
-  }
   try {
     const credentials = await request.json();
     const response = await fetch(`${backendUrl()}/api/v1/auth/login`, {
@@ -75,9 +71,6 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isTrustedMutation(request)) {
-    return NextResponse.json({ message: "Permintaan lintas situs ditolak." }, { status: 403 });
-  }
   const token = request.cookies.get(ADMIN_COOKIE)?.value;
   if (token) {
     try {

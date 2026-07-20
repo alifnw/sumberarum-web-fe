@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { Institution } from "@/lib/types";
-import { initials } from "@/lib/utils";
+import { initials, sortByOrder } from "@/lib/utils";
 
 type InstitutionMember = NonNullable<Institution["members"]>[number];
 
@@ -8,17 +8,6 @@ function memberKey(member: InstitutionMember) {
   return typeof member.id === "number"
     ? `id:${member.id}`
     : `${member.position}:${member.name}`.toLocaleLowerCase("id-ID");
-}
-
-function ordered(members: InstitutionMember[]) {
-  return members
-    .map((member, index) => ({ member, index }))
-    .sort(
-      (left, right) =>
-        (left.member.sort_order ?? left.index) -
-        (right.member.sort_order ?? right.index),
-    )
-    .map(({ member }) => member);
 }
 
 function isChair(member: InstitutionMember) {
@@ -103,7 +92,7 @@ export function InstitutionOrganizationTree({
   members: InstitutionMember[];
   label: string;
 }) {
-  const entries = ordered(members);
+  const entries = sortByOrder(members);
   const root = entries.find(isChair) ?? entries.find((member) => !member.parent_id) ?? entries[0];
 
   if (!root) return null;
@@ -137,7 +126,7 @@ export function InstitutionOrganizationTree({
     });
 
   childrenByParent.forEach((children, key) => {
-    childrenByParent.set(key, ordered(children));
+    childrenByParent.set(key, sortByOrder(children));
   });
 
   return (

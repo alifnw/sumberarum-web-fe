@@ -3,16 +3,10 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
-import type { AdminResource } from "@/lib/admin-config";
+import { adminEndpoint, type AdminResource } from "@/lib/admin-config";
 import { truncate } from "@/lib/utils";
 
 type RecordValue = Record<string, unknown> & { id: number | string };
-
-function endpoint(resource: AdminResource) {
-  return resource.endpoint
-    ? `/api/admin/${resource.endpoint}`
-    : `/api/admin/content/${resource.key}`;
-}
 
 function nested(record: RecordValue, path: string): unknown {
   return path.split(".").reduce<unknown>((value, key) => {
@@ -45,7 +39,7 @@ export function AdminResourceList({
         per_page: "20",
       });
       if (search) params.set("search", search);
-      const response = await fetch(`${endpoint(resource)}?${params}`, {
+      const response = await fetch(`${adminEndpoint(resource)}?${params}`, {
         cache: "no-store",
       });
       const payload = (await response.json()) as {
@@ -90,7 +84,7 @@ export function AdminResourceList({
     setError("");
     try {
       const response = await fetch(
-        `${endpoint(resource)}/${record.id}?confirm=true`,
+        `${adminEndpoint(resource)}/${record.id}?confirm=true`,
         { method: "DELETE" },
       );
       const payload = (await response.json()) as { message?: string };

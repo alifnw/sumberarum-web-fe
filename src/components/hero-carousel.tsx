@@ -65,6 +65,22 @@ export function HeroCarousel({
           );
         })}
       </div>
+      {count > 1 ? (
+        <div className="hero-carousel-dots" role="tablist" aria-label="Navigasi slide">
+          {slides.map((slide, index) => (
+            <button
+              aria-label={`Slide ${index + 1}`}
+              aria-selected={index === activeIndex}
+              className="hero-carousel-dot"
+              data-active={index === activeIndex}
+              key={slide.key}
+              onClick={() => setActive(index)}
+              role="tab"
+              type="button"
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
